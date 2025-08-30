@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tax Calculator - India & Saudi Arabia</title>
+    
+    <!-- Bootstrap CSS (Replit Dark Theme) -->
+    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+</head>
+<body>
+    <div class="container py-4">
+        <!-- Header -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-8">
+                <div class="text-center">
+                    <h1 class="display-4 mb-3">
+                        <i class="fas fa-calculator text-info me-3"></i>
+                        Tax Calculator
+                    </h1>
+                    <p class="lead text-muted">
+                        Calculate your income tax for India and Saudi Arabia with detailed breakdowns
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="row justify-content-center mb-4">
+                    <div class="col-lg-8">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else 'info' }} alert-dismissible fade show" role="alert">
+                                <i class="fas fa-{{ 'exclamation-triangle' if category == 'error' else 'info-circle' }} me-2"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="row justify-content-center">
+            <!-- Calculator Form -->
+            <div class="col-lg-5 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-edit me-2"></i>
+                            Enter Your Details
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" id="taxForm" novalidate>
+                            <!-- Income Input -->
+                            <div class="mb-3">
+                                <label for="income" class="form-label">
+                                    <i class="fas fa-money-bill-wave me-2"></i>
+                                    Annual Income
+                                </label>
+                                <div class="input-group">
+                                    <input 
+                                        type="number" 
+                                        class="form-control form-control-lg" 
+                                        id="income" 
+                                        name="income" 
+                                        value="{{ income if income else '' }}"
+                                        step="0.01" 
+                                        min="0"
+                                        max="100000000"
+                                        placeholder="Enter your annual income"
+                                        required
+                                    >
+                                    <span class="input-group-text" id="currency-symbol">₹</span>
+                                </div>
+                                <div class="form-text">
+                                    <small>Enter your gross annual income before deductions</small>
+                                </div>
+                            </div>
+
+                            <!-- Country Selection -->
+                            <div class="mb-4">
+                                <label for="country" class="form-label">
+                                    <i class="fas fa-globe me-2"></i>
+                                    Select Country
+                                </label>
+                                <select class="form-select form-select-lg" id="country" name="country" required>
+                                    <option value="">Choose your country...</option>
+                                    <option value="india" {{ 'selected' if selected_country == 'india' else '' }}>
+                                        🇮🇳 India
+                                    </option>
+                                    <option value="saudi" {{ 'selected' if selected_country == 'saudi' else '' }}>
+                                        🇸🇦 Saudi Arabia
+                                    </option>
+                                </select>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-calculator me-2"></i>
+                                    Calculate Tax
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            {% if result %}
+            <div class="col-lg-7 col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-line me-2"></i>
+                            Tax Calculation Results for {{ result.country_flag }} {{ result.country }}
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Summary Cards -->
+                        <div class="row mb-4">
+                            <div class="col-md-4 mb-3">
+                                <div class="card bg-info bg-opacity-10 border-info">
+                                    <div class="card-body text-center">
+                                        <h6 class="card-title text-info">Gross Income</h6>
+                                        <h4 class="mb-0">{{ result.currency }} {{ "{:,.0f}".format(result.original_income) }}</h4>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card bg-warning bg-opacity-10 border-warning">
+                                    <div class="card-body text-center">
+                                        <h6 class="card-title text-warning">Total Tax</h6>
+                                        <h4 class="mb-0">{{ result.currency }} {{ "{:,.0f}".format(result.total_tax) }}</h4>
+                                        <small class="text-muted">{{ "{:.2f}".format(result.effective_rate) }}% effective rate</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card bg-success bg-opacity-10 border-success">
+                                    <div class="card-body text-center">
+                                        <h6 class="card-title text-success">Net Income</h6>
+                                        <h4 class="mb-0">{{ result.currency }} {{ "{:,.0f}".format(result.net_income) }}</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tax Breakdown -->
+                        {% if result.breakdown %}
+                        <div class="mb-4">
+                            <h6 class="mb-3">
+                                <i class="fas fa-list me-2"></i>
+                                Tax Breakdown by Slab
+                            </h6>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Income Range</th>
+                                            <th>Tax Rate</th>
+                                            <th>Taxable Amount</th>
+                                            <th>Tax Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for slab in result.breakdown %}
+                                        <tr>
+                                            <td>{{ slab.range }}</td>
+                                            <td>{{ slab.rate }}</td>
+                                            <td>{{ result.currency }} {{ "{:,.0f}".format(slab.taxable_amount) }}</td>
+                                            <td>{{ result.currency }} {{ "{:,.0f}".format(slab.tax_amount) }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Additional Information -->
+                        {% if result.cess %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Health & Education Cess:</strong> {{ result.currency }} {{ "{:,.0f}".format(result.cess) }} (4% of income tax)
+                        </div>
+                        {% endif %}
+
+                        {% if result.note %}
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            {{ result.note }}
+                        </div>
+                        {% endif %}
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button class="btn btn-outline-secondary" onclick="window.print()">
+                                <i class="fas fa-print me-2"></i>
+                                Print Results
+                            </button>
+                            <button class="btn btn-outline-info" onclick="calculateAgain()">
+                                <i class="fas fa-redo me-2"></i>
+                                Calculate Again
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Information Section -->
+        <div class="row justify-content-center mt-5">
+            <div class="col-lg-10">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Important Information
+                        </h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-info">🇮🇳 India Tax Information</h6>
+                                <ul class="small">
+                                    <li>Calculations based on old tax regime for FY 2024-25</li>
+                                    <li>Basic exemption limit: ₹2,50,000</li>
+                                    <li>Health & Education Cess: 4% on income tax</li>
+                                    <li>Rates: 5% (₹2.5L-5L), 20% (₹5L-10L), 30% (above ₹10L)</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-info">🇸🇦 Saudi Arabia Tax Information</h6>
+                                <ul class="small">
+                                    <li>No personal income tax for individuals</li>
+                                    <li>Zakat applies to Saudi nationals (2.5% on wealth)</li>
+                                    <li>VAT rate: 15% on goods and services</li>
+                                    <li>Corporate tax: 20% for non-oil companies</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="alert alert-warning mt-3">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Disclaimer:</strong> This calculator provides estimates only. 
+                            Actual tax calculations may vary based on deductions, exemptions, and current tax laws. 
+                            Please consult a tax professional for accurate calculations.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='js/calculator.js') }}"></script>
+</body>
+</html>

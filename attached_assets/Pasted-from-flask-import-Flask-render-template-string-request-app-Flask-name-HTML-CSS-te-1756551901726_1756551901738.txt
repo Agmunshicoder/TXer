@@ -1,0 +1,75 @@
+from flask import Flask, render_template_string, request
+
+app = Flask(__name__)
+
+# HTML + CSS template
+template = """
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tax Calculator</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f4f6f9; }
+        h1 { color: #333; }
+        form { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); width: 300px; }
+        input, select { padding: 10px; margin: 8px 0; width: 100%; border-radius: 8px; border: 1px solid #ccc; }
+        button { padding: 10px; background: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 15px; background: #eafaf1; border: 1px solid #b5e3c2; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <h1>🌍 Tax Calculator</h1>
+    <form method="post">
+        <label for="income">Enter Annual Income (₹ or SAR):</label>
+        <input type="number" step="0.01" name="income" required>
+        
+        <label for="country">Select Country:</label>
+        <select name="country" required>
+            <option value="india">🇮🇳 India</option>
+            <option value="saudi">🇸🇦 Saudi Arabia</option>
+        </select>
+        
+        <button type="submit">Calculate</button>
+    </form>
+    {% if result is defined %}
+    <div class="result">
+        <h3>Result:</h3>
+        <p>{{ result }}</p>
+    </div>
+    {% endif %}
+</body>
+</html>
+"""
+
+def calculate_tax(income, country):
+    if country == "india":
+        tax = 0
+        # Old regime slabs for simplicity
+        if income <= 250000:
+            tax = 0
+        elif income <= 500000:
+            tax = (income - 250000) * 0.05
+        elif income <= 1000000:
+            tax = 12500 + (income - 500000) * 0.20
+        else:
+            tax = 112500 + (income - 1000000) * 0.30
+        return f"Estimated Indian Income Tax: ₹{round(tax, 2)}"
+    
+    elif country == "saudi":
+        return "No personal income tax in Saudi Arabia ✅"
+    
+    else:
+        return "Country not supported yet."
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    if request.method == "POST":
+        income = float(request.form["income"])
+        country = request.form["country"]
+        result = calculate_tax(income, country)
+        return render_template_string(template, result=result)
+    return render_template_string(template)
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8080)

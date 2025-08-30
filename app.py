@@ -2,29 +2,32 @@ import os
 import logging
 from flask import Flask, render_template, request, flash, jsonify, session
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.orm import DeclarativeBase
+
 from werkzeug.middleware.proxy_fix import ProxyFix
 import uuid
 from datetime import datetime
-
+from extensions import db
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
 
-class Base(DeclarativeBase):
-    pass
+# class Base(DeclarativeBase):
+#     pass
 
-db = SQLAlchemy(model_class=Base)
+# db = SQLAlchemy(model_class=Base)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Configure the database
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
-app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-    "pool_recycle": 300,
-    "pool_pre_ping": True,
-}
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///local.db"
+# app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+#     "pool_recycle": 300,
+#     "pool_pre_ping": True,
+# }
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///local.db"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
 db.init_app(app)
 
 with app.app_context():

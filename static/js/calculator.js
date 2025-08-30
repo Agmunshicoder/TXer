@@ -10,26 +10,47 @@ document.addEventListener('DOMContentLoaded', function() {
     // Currency mapping
     const currencyMap = {
         'india': '₹',
-        'saudi': 'SAR'
+        'saudi': 'SAR',
+        'usa': '$',
+        'uk': '£',
+        'canada': 'C$',
+        'australia': 'A$',
+        'germany': '€',
+        'uae': 'AED'
     };
 
     // Update currency symbol when country changes
     countrySelect.addEventListener('change', function() {
         const selectedCountry = this.value;
+        const saudiDependencies = document.getElementById('saudi-dependencies');
+        
+        // Update currency symbol
         if (currencyMap[selectedCountry]) {
             currencySymbol.textContent = currencyMap[selectedCountry];
         } else {
             currencySymbol.textContent = '₹';
         }
         
-        // Update placeholder text
-        if (selectedCountry === 'india') {
-            incomeInput.placeholder = 'Enter your annual income in INR';
-        } else if (selectedCountry === 'saudi') {
-            incomeInput.placeholder = 'Enter your annual income in SAR';
+        // Show/hide Saudi Arabia dependency fields
+        if (selectedCountry === 'saudi') {
+            saudiDependencies.style.display = 'block';
         } else {
-            incomeInput.placeholder = 'Enter your annual income';
+            saudiDependencies.style.display = 'none';
         }
+        
+        // Update placeholder text based on country
+        const placeholders = {
+            'india': 'Enter your annual income in INR',
+            'saudi': 'Enter your annual income in SAR',
+            'usa': 'Enter your annual income in USD',
+            'uk': 'Enter your annual income in GBP',
+            'canada': 'Enter your annual income in CAD',
+            'australia': 'Enter your annual income in AUD',
+            'germany': 'Enter your annual income in EUR',
+            'uae': 'Enter your annual income in AED'
+        };
+        
+        incomeInput.placeholder = placeholders[selectedCountry] || 'Enter your annual income';
     });
 
     // Form validation
@@ -99,11 +120,18 @@ document.addEventListener('DOMContentLoaded', function() {
         this.classList.remove('is-valid', 'is-invalid');
     });
 
-    // Initialize currency symbol on page load
+    // Initialize currency symbol and dependency fields on page load
     if (countrySelect.value) {
         const selectedCountry = countrySelect.value;
+        const saudiDependencies = document.getElementById('saudi-dependencies');
+        
         if (currencyMap[selectedCountry]) {
             currencySymbol.textContent = currencyMap[selectedCountry];
+        }
+        
+        // Show Saudi dependency fields if Saudi is selected
+        if (selectedCountry === 'saudi') {
+            saudiDependencies.style.display = 'block';
         }
     }
 });

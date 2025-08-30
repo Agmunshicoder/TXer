@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tax Analytics - Year-over-Year Analysis</title>
+    
+    <!-- Bootstrap CSS (Replit Dark Theme) -->
+    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+</head>
+<body>
+    <div class="container py-4">
+        <!-- Header -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-10">
+                <div class="text-center">
+                    <h1 class="display-4 mb-3">
+                        <i class="fas fa-chart-line text-info me-3"></i>
+                        Tax Analytics
+                    </h1>
+                    <p class="lead text-muted">
+                        Year-over-year tax analysis and dependency trends
+                    </p>
+                    <div class="d-flex justify-content-center gap-2 mt-3">
+                        <a href="/" class="btn btn-outline-secondary">
+                            <i class="fas fa-calculator me-2"></i>Calculator
+                        </a>
+                        <a href="/analytics" class="btn btn-outline-info">
+                            <i class="fas fa-chart-line me-2"></i>Analytics
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="row justify-content-center mb-4">
+                    <div class="col-lg-10">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else 'info' }} alert-dismissible fade show" role="alert">
+                                <i class="fas fa-{{ 'exclamation-triangle' if category == 'error' else 'info-circle' }} me-2"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if country_data %}
+        <!-- Charts Section -->
+        <div class="row mb-4">
+            <!-- Total Tax Trends -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-area me-2"></i>
+                            Total Tax Trends
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="totalTaxChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Effective Tax Rate -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-percentage me-2"></i>
+                            Effective Tax Rate
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="taxRateChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <!-- Dependency Tax (Saudi Arabia) -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-users me-2"></i>
+                            Dependency Tax (Saudi Arabia)
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="dependencyTaxChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Income vs Net Income -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-money-bill-wave me-2"></i>
+                            Income vs Net Income
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="incomeChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calculations History -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-history me-2"></i>
+                            Calculation History
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Year</th>
+                                        <th>Country</th>
+                                        <th>Income</th>
+                                        <th>Total Tax</th>
+                                        <th>Dependency Tax</th>
+                                        <th>Effective Rate</th>
+                                        <th>Net Income</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for calc in calculations %}
+                                    <tr>
+                                        <td>{{ calc.calculation_year }}</td>
+                                        <td>{{ calc.country.title() }}</td>
+                                        <td>{{ calc.currency }} {{ "{:,.0f}".format(calc.annual_income) }}</td>
+                                        <td>{{ calc.currency }} {{ "{:,.0f}".format(calc.total_tax) }}</td>
+                                        <td>
+                                            {% if calc.dependency_tax > 0 %}
+                                                {{ calc.currency }} {{ "{:,.0f}".format(calc.dependency_tax) }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ "{:.2f}".format(calc.effective_rate) }}%</td>
+                                        <td>{{ calc.currency }} {{ "{:,.0f}".format(calc.net_income) }}</td>
+                                        <td>{{ calc.created_at.strftime('%Y-%m-%d') }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <!-- No Data State -->
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card text-center">
+                    <div class="card-body py-5">
+                        <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                        <h5 class="card-title">No Tax Calculations Yet</h5>
+                        <p class="card-text text-muted">
+                            Start calculating taxes to see year-over-year trends and analytics here.
+                        </p>
+                        <a href="/" class="btn btn-primary">
+                            <i class="fas fa-calculator me-2"></i>
+                            Start Calculating
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Analytics JavaScript -->
+    <script>
+        // Chart.js configuration
+        Chart.defaults.color = '#ffffff';
+        Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
+
+        const countryData = {{ country_data | tojson }};
+        const colors = {
+            'india': '#ff6b6b',
+            'saudi': '#4ecdc4', 
+            'usa': '#45b7d1',
+            'uk': '#96ceb4',
+            'canada': '#ffeaa7',
+            'australia': '#dda0dd',
+            'germany': '#fab1a0',
+            'uae': '#74b9ff'
+        };
+
+        // Total Tax Chart
+        const totalTaxCtx = document.getElementById('totalTaxChart').getContext('2d');
+        const totalTaxChart = new Chart(totalTaxCtx, {
+            type: 'line',
+            data: {
+                datasets: Object.entries(countryData).map(([country, data]) => ({
+                    label: country.charAt(0).toUpperCase() + country.slice(1),
+                    data: data.years.map((year, index) => ({
+                        x: year,
+                        y: data.total_tax[index]
+                    })),
+                    borderColor: colors[country] || '#74b9ff',
+                    backgroundColor: colors[country] || '#74b9ff',
+                    fill: false,
+                    tension: 0.1
+                }))
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Tax Amount'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Year'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Tax Rate Chart
+        const taxRateCtx = document.getElementById('taxRateChart').getContext('2d');
+        const taxRateChart = new Chart(taxRateCtx, {
+            type: 'line',
+            data: {
+                datasets: Object.entries(countryData).map(([country, data]) => ({
+                    label: country.charAt(0).toUpperCase() + country.slice(1),
+                    data: data.years.map((year, index) => ({
+                        x: year,
+                        y: data.effective_rate[index]
+                    })),
+                    borderColor: colors[country] || '#74b9ff',
+                    backgroundColor: colors[country] || '#74b9ff',
+                    fill: false,
+                    tension: 0.1
+                }))
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Effective Rate (%)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Year'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Dependency Tax Chart (Saudi Arabia only)
+        const dependencyTaxCtx = document.getElementById('dependencyTaxChart').getContext('2d');
+        const saudiData = countryData['saudi'];
+        const dependencyTaxChart = new Chart(dependencyTaxCtx, {
+            type: 'bar',
+            data: {
+                labels: saudiData ? saudiData.years : [],
+                datasets: [{
+                    label: 'Dependency Tax (SAR)',
+                    data: saudiData ? saudiData.dependency_tax : [],
+                    backgroundColor: colors['saudi'],
+                    borderColor: colors['saudi'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Dependency Tax (SAR)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Year'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Income vs Net Income Chart
+        const incomeCtx = document.getElementById('incomeChart').getContext('2d');
+        const incomeChart = new Chart(incomeCtx, {
+            type: 'line',
+            data: {
+                datasets: [
+                    ...Object.entries(countryData).map(([country, data]) => ({
+                        label: `${country.charAt(0).toUpperCase() + country.slice(1)} - Gross`,
+                        data: data.years.map((year, index) => ({
+                            x: year,
+                            y: data.income[index]
+                        })),
+                        borderColor: colors[country] || '#74b9ff',
+                        backgroundColor: colors[country] || '#74b9ff',
+                        fill: false,
+                        tension: 0.1,
+                        borderDash: [5, 5]
+                    })),
+                    ...Object.entries(countryData).map(([country, data]) => ({
+                        label: `${country.charAt(0).toUpperCase() + country.slice(1)} - Net`,
+                        data: data.years.map((year, index) => ({
+                            x: year,
+                            y: data.net_income[index]
+                        })),
+                        borderColor: colors[country] || '#74b9ff',
+                        backgroundColor: colors[country] || '#74b9ff',
+                        fill: false,
+                        tension: 0.1
+                    }))
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Income Amount'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Year'
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

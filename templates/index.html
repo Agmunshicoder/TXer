@@ -25,8 +25,16 @@
                         Tax Calculator
                     </h1>
                     <p class="lead text-muted">
-                        Calculate your income tax for India and Saudi Arabia with detailed breakdowns
+                        Calculate income tax for 8 countries with detailed breakdowns and year-over-year analysis
                     </p>
+                    <div class="d-flex justify-content-center gap-2 mt-3">
+                        <a href="#" class="btn btn-outline-info" onclick="location.reload()">
+                            <i class="fas fa-calculator me-2"></i>Calculator
+                        </a>
+                        <a href="/analytics" class="btn btn-outline-secondary">
+                            <i class="fas fa-chart-line me-2"></i>Analytics
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -87,7 +95,7 @@
                             </div>
 
                             <!-- Country Selection -->
-                            <div class="mb-4">
+                            <div class="mb-3">
                                 <label for="country" class="form-label">
                                     <i class="fas fa-globe me-2"></i>
                                     Select Country
@@ -100,7 +108,76 @@
                                     <option value="saudi" {{ 'selected' if selected_country == 'saudi' else '' }}>
                                         🇸🇦 Saudi Arabia
                                     </option>
+                                    <option value="usa" {{ 'selected' if selected_country == 'usa' else '' }}>
+                                        🇺🇸 United States
+                                    </option>
+                                    <option value="uk" {{ 'selected' if selected_country == 'uk' else '' }}>
+                                        🇬🇧 United Kingdom
+                                    </option>
+                                    <option value="canada" {{ 'selected' if selected_country == 'canada' else '' }}>
+                                        🇨🇦 Canada
+                                    </option>
+                                    <option value="australia" {{ 'selected' if selected_country == 'australia' else '' }}>
+                                        🇦🇺 Australia
+                                    </option>
+                                    <option value="germany" {{ 'selected' if selected_country == 'germany' else '' }}>
+                                        🇩🇪 Germany
+                                    </option>
+                                    <option value="uae" {{ 'selected' if selected_country == 'uae' else '' }}>
+                                        🇦🇪 United Arab Emirates
+                                    </option>
                                 </select>
+                            </div>
+
+                            <!-- Tax Year Selection -->
+                            <div class="mb-3">
+                                <label for="year" class="form-label">
+                                    <i class="fas fa-calendar me-2"></i>
+                                    Tax Year
+                                </label>
+                                <select class="form-select" id="year" name="year">
+                                    {% for year in range(2020, 2030) %}
+                                    <option value="{{ year }}" {{ 'selected' if calculation_year == year or (not calculation_year and year == 2024) else '' }}>
+                                        {{ year }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <!-- Saudi Arabia Dependency Fields -->
+                            <div id="saudi-dependencies" class="mb-3" style="display: none;">
+                                <div class="border rounded p-3 bg-light bg-opacity-50">
+                                    <h6 class="mb-3">
+                                        <i class="fas fa-users me-2"></i>
+                                        Dependency Information (Expats)
+                                    </h6>
+                                    
+                                    <div class="mb-3">
+                                        <label for="dependents_count" class="form-label">Number of Dependents</label>
+                                        <input type="number" class="form-control" id="dependents_count" name="dependents_count" 
+                                               min="0" max="10" value="{{ dependents_count or 0 }}">
+                                        <div class="form-text">
+                                            <small>Children and other family members (SAR 100/month each)</small>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="spouse_working" 
+                                                   id="spouse_working_yes" value="true" {{ 'checked' if spouse_working else '' }}>
+                                            <label class="form-check-label" for="spouse_working_yes">
+                                                Spouse is working
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="spouse_working" 
+                                                   id="spouse_working_no" value="false" {{ 'checked' if not spouse_working else '' }}>
+                                            <label class="form-check-label" for="spouse_working_no">
+                                                Spouse is not working (Additional SAR 100/month)
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- Submit Button -->
@@ -187,11 +264,55 @@
                         </div>
                         {% endif %}
 
+                        <!-- Saudi Arabia Dependency Tax Breakdown -->
+                        {% if result.dependency_breakdown %}
+                        <div class="mb-4">
+                            <h6 class="mb-3">
+                                <i class="fas fa-users me-2"></i>
+                                Dependency Tax Details
+                            </h6>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Monthly</th>
+                                            <th>Annual</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for dep in result.dependency_breakdown %}
+                                        <tr>
+                                            <td>{{ dep.type }}</td>
+                                            <td>{{ result.currency }} {{ "{:,.0f}".format(dep.monthly) }}</td>
+                                            <td>{{ result.currency }} {{ "{:,.0f}".format(dep.annual) }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% endif %}
+
                         <!-- Additional Information -->
                         {% if result.cess %}
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle me-2"></i>
                             <strong>Health & Education Cess:</strong> {{ result.currency }} {{ "{:,.0f}".format(result.cess) }} (4% of income tax)
+                        </div>
+                        {% endif %}
+
+                        {% if result.medicare_levy %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Medicare Levy:</strong> {{ result.currency }} {{ "{:,.0f}".format(result.medicare_levy) }} (2% of income)
+                        </div>
+                        {% endif %}
+
+                        {% if result.solidarity_surcharge %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Solidarity Surcharge:</strong> {{ result.currency }} {{ "{:,.0f}".format(result.solidarity_surcharge) }} (5.5% of income tax)
                         </div>
                         {% endif %}
 
